@@ -154,6 +154,27 @@ footer .kap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .ders-durum{font-size:13px;color:var(--s);padding:8px 0;border-top:1px dashed var(--cizgi);margin-top:4px}.ders-durum.var{color:var(--y)}
 .ders-uyari{font-size:13px;padding:8px 10px}
 .ders-ozet{list-style:none;padding:0;margin:0;display:grid;gap:4px;font-size:13px;color:var(--s)}.ders-ozet li:before{content:"▸ ";color:var(--m)}
+/* SPL 22 Eki: 1903'ün kendi sitesindeki düzen (spl.docx) — koyu lacivert zemin, sarı başlıklar, mavi/kırmızı rozetler, sarı/kırmızı düğmeler */
+.spl-sayfa{--lac:#0c1630;--lac2:#122042;--lac3:#1a2c57;--sari:#f5b301;background:var(--lac);border:1px solid var(--lac3);border-radius:18px;padding:clamp(14px,3vw,30px);margin-top:-8px}
+.spl-sayfa .kart{background:var(--lac2);border-color:var(--lac3)}
+.spl-sayfa h1.bas{font-size:clamp(30px,5.4vw,64px);overflow-wrap:anywhere}
+.spl-sayfa h1.bas,.spl-sayfa .ders-kart h3,.spl-sayfa .lisans-kart h3{color:var(--sari)}
+.spl-bolum-bas{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:34px 0 16px}
+.spl-bolum-bas .spl-bolum{margin:0;font:800 clamp(20px,2.6vw,26px)/1.2 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--sari)}
+.spl-rozet{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;font-weight:800;font-size:13px;color:#fff;white-space:nowrap}
+.spl-rozet.mavi{background:#2b7fff}.spl-rozet.kirmizi{background:#e5322d}
+.ders-kart .ders-aciklama{font-size:14px;color:#c3cbe0;flex:1}
+.spl-sayfa .ders-kart.deneme{border-color:rgba(229,50,45,.55)}
+.spl-sayfa .ders-durum{border-top-color:var(--lac3)}
+.btn.spl-sari{background:var(--sari);border-color:var(--sari);color:#111}.btn.spl-sari:hover{background:#fff;border-color:#fff;color:#111}
+.btn.spl-kirmizi{background:#e5322d;border-color:#e5322d;color:#fff}.btn.spl-kirmizi:hover{background:#fff;border-color:#fff;color:#e5322d}
+.spl-sayfa .ders-kart>.btn{white-space:normal;text-align:center;border-radius:8px}
+.spl-simge{display:inline-grid;place-items:center;width:1.15em;height:1.15em;margin-right:.3em;vertical-align:-.12em;border-radius:.22em;background:var(--sari);color:#0c1630;font-size:.9em;line-height:1}
+.spl-simge b{font:900 .78em/1 "Plus Jakarta Sans",system-ui,sans-serif}.spl-simge svg{width:.72em;height:.72em}
+.yazi-arac{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:0 0 14px auto;width:max-content;max-width:100%;background:var(--lac2);border:1px solid var(--lac3);border-radius:10px;padding:5px 8px}
+.yazi-arac b{font:700 13px var(--mono);min-width:44px;text-align:center}
+.yazi-arac button{min-width:34px;height:30px;padding:0 8px;border:1px solid var(--lac3);border-radius:7px;background:var(--lac);cursor:pointer;font-weight:800;font-size:14px}
+.yazi-arac button:hover{border-color:var(--sari);color:var(--sari)}
 </style>
 </head><body>
 <header class="ust"><div class="kap">

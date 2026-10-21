@@ -293,11 +293,30 @@
       return tip === 0 ? { s: "Aşağıdaki tanım hangi kavrama aittir?\n\n“" + t.tanim + "”", k: t.ders || "Kavramlar", a: t.terim + ": " + t.tanim, dogru: t.terim, c: karistir(cel.map(function (o) { return o.terim; }).concat([t.terim])) }
         : { s: "“" + t.terim + "” kavramının tanımı aşağıdakilerden hangisidir?", k: t.ders || "Kavramlar", a: t.terim + ": " + t.tanim, dogru: t.tanim, c: karistir(cel.map(function (o) { return o.tanim; }).concat([t.tanim])) }; });
   }
-  function sonSinav(uid, duzey, ders, mod) { return db.sinavlar.filter(function (s) { return s.uye === uid && s.duzey === duzey && s.mod === mod && ((s.konular || {})._ders || "") === (ders || ""); }).sort(function (a, b) { return b.zaman - a.zaman; })[0]; }
-  function durumSatiri(s) { if (!s) return '<div class="ders-durum">Henüz sınav girilmedi</div>'; var y = Math.round(s.dogru / Math.max(1, s.toplam) * 100); return '<div class="ders-durum var">Son sınav: <b class="' + (y >= 70 ? "iyi" : y >= 50 ? "alt" : "k") + '">' + s.dogru + "/" + s.toplam + " · %" + y + "</b> · " + once(s.zaman) + "</div>"; }
+  // 22 Eki (1903 spl.docx): kartta en iyi sonuç ("En iyi: 4/10"); eşit oranda en yenisi
+  function sonSinav(uid, duzey, ders, mod) { return db.sinavlar.filter(function (s) { return s.uye === uid && s.duzey === duzey && s.mod === mod && ((s.konular || {})._ders || "") === (ders || ""); }).sort(function (a, b) { return (b.dogru / Math.max(1, b.toplam)) - (a.dogru / Math.max(1, a.toplam)) || b.zaman - a.zaman; })[0]; }
+  function durumSatiri(s) { if (!s) return '<div class="ders-durum">Henüz sınav girilmedi</div>'; var y = Math.round(s.dogru / Math.max(1, s.toplam) * 100); return '<div class="ders-durum var">En iyi: <b class="' + (y >= 70 ? "iyi" : y >= 50 ? "alt" : "k") + '">' + s.dogru + "/" + s.toplam + "</b></div>"; }
+  var dersAdi = function (x) { return (V.splDersEkranAdi || {})[x] || x; }; // ekran adı; eşleşme anahtarı DB adı (x)
+  // lisans simgeleri: SVG (eski emoji 3️⃣ / 🔥 / 🏗️ bazı cihazlarda kırık kare görünüyordu)
+  var SVG_A = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var SPL_SIMGE = {
+    turev: '<path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/><path d="M3 21h18"/>',
+    konut: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+    kredi: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    kurumsal: '<path d="M3 9l9-5 9 5"/><path d="M5 9v9M9.5 9v9M14.5 9v9M19 9v9"/><path d="M3 20h18"/>',
+    gayrimenkul: '<path d="M4 21V8l6-4v17"/><path d="M10 9h10v12"/><path d="M13 13h4M13 17h4M6.5 10h1M6.5 14h1"/><path d="M2 21h20"/>',
+    bilgisistem: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'
+  };
+  function simge(d) { var n = { spl1: "1", spl2: "2", spl3: "3" }[d.kod]; return '<span class="spl-simge">' + (n ? '<b>' + n + "</b>" : SPL_SIMGE[d.kod] ? SVG_A + SPL_SIMGE[d.kod] + "</svg>" : "") + "</span>"; }
+  // yazı boyutu aracı (sağ üst; %100, −, +, Sıfırla): yalnız SPL sayfalarında #sayfa'ya uygulanır, tercih localStorage'da (erişilemezse bellekte)
+  var yaziOlcek = 100; try { yaziOlcek = Math.min(150, Math.max(80, parseInt(localStorage.getItem("rit-yazi"), 10) || 100)); } catch (e) {}
+  function yaziUygula(acik) { var el = $("#sayfa"); if (el) el.style.zoom = acik && yaziOlcek !== 100 ? yaziOlcek / 100 : ""; var g = $("#yazi-oran"); if (g) g.textContent = "%" + yaziOlcek; }
+  function yaziArac() { return '<div class="yazi-arac" role="group" aria-label="Yazı boyutu"><span class="mono">Yazı</span><b id="yazi-oran">%' + yaziOlcek + '</b><button type="button" data-yazi="-1" aria-label="Küçült">−</button><button type="button" data-yazi="1" aria-label="Büyüt">+</button><button type="button" data-yazi="0">Sıfırla</button></div>'; }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-yazi]"); if (!b) return; var y = +b.getAttribute("data-yazi"); yaziOlcek = y ? Math.min(150, Math.max(80, yaziOlcek + y * 10)) : 100; try { localStorage.setItem("rit-yazi", String(yaziOlcek)); } catch (er) {} yaziUygula(true); });
   var dakika = function (sn) { var d = sn / 60; return (d % 1 ? d.toFixed(1).replace(".", ",") : d) + " dk"; };
 
-  S.spl = function (prm) {
+  S.spl = function (prm) { return '<div class="spl-sayfa">' + yaziArac() + splIc(prm) + "</div>"; };
+  function splIc(prm) {
     var u = ben();
     if (prm[0] && prm[1] === "d" && prm[3]) return splSinav(prm[0], prm[3], +prm[2]);
     if (prm[0] && prm[1]) return splSinav(prm[0], prm[1], null);
@@ -308,10 +327,10 @@
     return '<div class="sayfa-bas"><div><div class="mono">SPL &amp; sınav merkezi</div><h1 class="bas" style="margin-top:8px">Lisans sınavına<br><span class="k">ders ders hazırlan</span></h1><p class="s">Bir lisans seçin: her dersin kendi alıştırması (10 soru, anında cevap ve açıklama) ve kendi deneme sınavı (25 soru, süreli, daha zor) vardır. Her sınavda sorular ve şıklar karışır.</p></div>' + (tam ? '<span class="etiket yesil">Tam erişim</span>' : '<span class="etiket altin">Demo: lisans başına 1 alıştırma</span>') + "</div>" +
       '<div class="izgara i3">' + V.splDuzeyler.map(function (d) {
         var dl = lisansDersleri(d.kod);
-        if (!soruSay(d.kod)) return '<div class="kart" style="opacity:.8"><span class="etiket mavi">Yakında</span><h3 style="font-size:20px;margin:10px 0 8px">' + (d.simge ? d.simge + " " : "") + esc(d.ad) + '</h3><p class="s" style="font-size:14px">Bu lisans için soru havuzu hazırlanıyor. Açıldığında SPL paketine dahil olacak.</p></div>';
+        if (!soruSay(d.kod)) return '<div class="kart" style="opacity:.8"><span class="etiket mavi">Yakında</span><h3 style="font-size:20px;margin:10px 0 8px">' + simge(d) + esc(d.ad) + '</h3><p class="s" style="font-size:14px">Bu lisans için soru havuzu hazırlanıyor. Açıldığında SPL paketine dahil olacak.</p></div>';
         var demoKullandi = (db.demoHak[u.id] || []).indexOf(d.kod) > -1;
-        return '<div class="kart lisans-kart"><div class="mono">' + dl.length + " ders" + (soruEtiket(d.kod) ? " · " + esc(soruEtiket(d.kod)) : "") + '</div><h3 style="font-size:20px;margin:8px 0 10px">' + (d.simge ? d.simge + " " : "") + esc(d.ad) + "</h3>" +
-          '<ul class="ders-ozet">' + dl.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
+        return '<div class="kart lisans-kart"><div class="mono">' + dl.length + " ders" + (soruEtiket(d.kod) ? " · " + esc(soruEtiket(d.kod)) : "") + '</div><h3 style="font-size:20px;margin:8px 0 10px">' + simge(d) + esc(d.ad) + "</h3>" +
+          '<ul class="ders-ozet">' + dl.map(function (x) { return "<li>" + esc(dersAdi(x)) + "</li>"; }).join("") + "</ul>" +
           '<div class="form" style="margin-top:14px"><a class="btn kucuk mavi" href="#/spl/' + d.kod + '">Dersler ve sınavlar →</a>' +
           (tam ? "" : '<a class="btn kucuk' + (demoKullandi ? '" style="pointer-events:none;opacity:.45' : "") + '" href="#/spl/' + d.kod + '/alistirma">' + (demoKullandi ? "Demo kullanıldı" : "Ücretsiz dene · 5 soru") + "</a>") + "</div></div>";
       }).join("") + "</div>" +
@@ -325,18 +344,19 @@
     var u = ben(), d = lisans(duzey); if (!d) return S.yok();
     var tam = erisir(u, "spl"), dl = lisansDersleri(duzey), demoKullandi = (db.demoHak[u.id] || []).indexOf(duzey) > -1, ac = V.splDersAciklama || {};
     var kart = function (ders, i, mod) {
-      var istenen = mod === "deneme" ? 25 : 10, h = tam ? dersHavuz(duzey, ders) : null, kap = tam ? dersKapasite(duzey, ders) : null, adet = kap == null ? istenen : Math.min(istenen, kap), yol = "#/spl/" + duzey + "/d/" + i + "/" + mod;
+      var den = mod === "deneme", istenen = den ? 25 : 10, kap = tam ? dersKapasite(duzey, ders) : null, adet = kap == null ? istenen : Math.min(istenen, kap), yol = "#/spl/" + duzey + "/d/" + i + "/" + mod;
       var bilgi = kap == null ? "" : kap === 0 ? '<div class="uyari sari ders-uyari">Bu dersin soru havuzu hazırlanıyor (henüz soru yok).</div>' : kap < istenen ? '<div class="uyari sari ders-uyari">Bu derste şu an ' + kap + " benzersiz soru var; sınav " + kap + " soruyla yapılır.</div>" : "";
-      var dugme = !tam ? '<span class="btn kucuk" style="pointer-events:none;opacity:.5">🔒 SPL paketinde</span>' : kap === 0 ? '<span class="btn kucuk" style="pointer-events:none;opacity:.45">Yakında</span>' : '<a class="btn kucuk ' + (mod === "deneme" ? "ana" : "mavi") + '" href="' + yol + '" data-ders-sinav="' + esc(ders) + '" data-mod="' + mod + '">Sınava Başla</a>';
+      var dugme = !tam ? '<span class="btn kucuk" style="pointer-events:none;opacity:.5">🔒 SPL paketinde</span>' : kap === 0 ? '<span class="btn kucuk" style="pointer-events:none;opacity:.45">Yakında</span>' : '<a class="btn kucuk ' + (den ? "spl-kirmizi" : "spl-sari") + '" href="' + yol + '" data-ders-sinav="' + esc(ders) + '" data-mod="' + mod + '">' + (den ? "Deneme Sınavına Başla" : "Sınava Başla") + "</a>";
       var durum = tam ? durumSatiri(sonSinav(u.id, duzey, ders, mod)) : "";
-      if (mod === "deneme") return '<div class="kart ders-kart deneme"><div class="mono">Deneme · ' + adet + ' soru · <span class="k">Daha zor</span></div><h3>' + esc(d.ad) + ' Deneme Sınavı</h3><p class="ders-ad">' + esc(ders) + '</p><p class="s" style="font-size:13px">Süreli (' + dakika(adet * 90) + "), anlık cevap gösterilmez, çeldiriciler birbirine yakın kavramlardan seçilir.</p>" + bilgi + durum + dugme + "</div>";
-      return '<div class="kart ders-kart"><div class="mono">Ders ' + (i + 1) + (h ? " · " + h.terim.length + " kavram" + (h.soru.length ? " + " + h.soru.length + " soru" : "") : "") + '</div><h3>' + esc(ders) + '</h3><p class="s" style="font-size:13px">' + esc(ac[ders] || "Bu dersin konularından " + istenen + " soruluk alıştırma.") + '</p><p class="s" style="font-size:13px;margin-top:4px">Alıştırma · ' + adet + " soru · her sorudan sonra doğru cevap ve açıklama</p>" + bilgi + durum + dugme + "</div>";
+      var aciklama = den ? "25 soruluk, daha kapsamlı bir deneme sınavı ile kendinizi gerçek sınav şartlarında test edin." : (ac[ders] || "Bu dersin konularından " + istenen + " soruluk alıştırma.");
+      return '<div class="kart ders-kart' + (den ? " deneme" : "") + '"><div class="mono">' + (den ? "Deneme · " + adet + " soru · süreli " + dakika(adet * 90) : "Ders " + (i + 1) + " · " + adet + " soru") + '</div><h3>' + esc(dersAdi(ders)) + '</h3><p class="ders-aciklama">' + esc(aciklama) + "</p>" + bilgi + durum + dugme + "</div>";
     };
-    return '<div class="sayfa-bas"><div><a class="m" href="#/spl">← Tüm lisanslar</a><h1 class="bas" style="margin-top:8px">' + (d.simge ? d.simge + " " : "") + esc(d.ad) + '</h1><p class="s">' + dl.length + " ders. Her dersin kendi alıştırması (10 soru) ve kendi deneme sınavı (25 soru, daha zor) vardır; sorular yalnız o dersin konularından gelir.</p></div>" + (tam ? '<span class="etiket yesil">Tam erişim</span>' : '<span class="etiket altin">Demo</span>') + "</div>" +
+    var rozet = function (t, r) { return '<span class="spl-rozet ' + r + '">' + t + "</span>"; };
+    return '<div class="sayfa-bas"><div><a class="m" href="#/spl">← Tüm lisanslar</a><h1 class="bas" style="margin-top:8px">' + simge(d) + esc(d.ad) + '</h1><p class="s">' + dl.length + " ders. Her dersin kendi hazırlık sınavı (10 soru) ve kendi deneme sınavı (25 soru, daha zor) vardır; sorular yalnız o dersin konularından gelir.</p></div>" + (tam ? '<span class="etiket yesil">Tam erişim</span>' : '<span class="etiket altin">Demo</span>') + "</div>" +
       (tam ? "" : '<div class="uyari sari" style="margin-bottom:18px">Ders bazlı sınavlar SPL Soru Bankası paketinde. Ücretsiz üyelikte bu lisanstan bir kez 5 soruluk karışık alıştırma çözebilirsiniz. ' + (demoKullandi ? "<b>Demo hakkınızı kullandınız.</b>" : '<a class="m" href="#/spl/' + duzey + '/alistirma">Ücretsiz dene →</a>') + ' · <a class="m" href="#/paketler">Paketler</a></div>') +
-      '<h2 class="bas spl-bolum">Dersler · Alıştırma</h2><div class="izgara i3">' + dl.map(function (x, i) { return kart(x, i, "alistirma"); }).join("") + "</div>" +
-      '<h2 class="bas spl-bolum">Deneme Sınavları <span class="s" style="font-size:16px">· 25 soru · daha zor</span></h2><div class="izgara i3">' + dl.map(function (x, i) { return kart(x, i, "deneme"); }).join("") + "</div>" +
-      (tam ? '<h2 class="bas spl-bolum">Lisans geneli</h2><div class="izgara i2"><div class="kart ders-kart"><div class="mono">Tüm derslerden karışık</div><h3>' + esc(d.ad) + ' · Genel alıştırma</h3><p class="s" style="font-size:13px">' + dl.length + " dersin tamamından 10 soru.</p>" + durumSatiri(sonSinav(u.id, duzey, "", "alistirma")) + '<a class="btn kucuk mavi" href="#/spl/' + duzey + '/alistirma">Sınava Başla</a></div><div class="kart ders-kart deneme"><div class="mono">Deneme · 25 soru · gerçek sınav formatı</div><h3>' + esc(d.ad) + ' · Genel deneme</h3><p class="s" style="font-size:13px">Tüm derslerden karışık, süreli (' + dakika(25 * 90) + ").</p>" + durumSatiri(sonSinav(u.id, duzey, "", "deneme")) + '<a class="btn kucuk ana" href="#/spl/' + duzey + '/deneme">Sınava Başla</a></div></div>' : "");
+      '<div class="spl-bolum-bas"><h2 class="spl-bolum">' + esc(d.ad) + " Hazırlık Soru</h2>" + rozet(dl.length + " Ders Aktif", "mavi") + '</div><div class="izgara i3">' + dl.map(function (x, i) { return kart(x, i, "alistirma"); }).join("") + "</div>" +
+      '<div class="spl-bolum-bas"><h2 class="spl-bolum">' + esc(d.ad) + " Deneme Sınavı</h2>" + rozet("25 Soru · Daha Zor", "kirmizi") + '</div><div class="izgara i3">' + dl.map(function (x, i) { return kart(x, i, "deneme"); }).join("") + "</div>" +
+      (tam ? '<div class="spl-bolum-bas"><h2 class="spl-bolum">Lisans Geneli</h2>' + rozet("Tüm derslerden karışık", "mavi") + '</div><div class="izgara i2"><div class="kart ders-kart"><div class="mono">Hazırlık · 10 soru</div><h3>' + esc(d.ad) + ' · Genel alıştırma</h3><p class="ders-aciklama">' + dl.length + " dersin tamamından karışık 10 soru.</p>" + durumSatiri(sonSinav(u.id, duzey, "", "alistirma")) + '<a class="btn kucuk spl-sari" href="#/spl/' + duzey + '/alistirma">Sınava Başla</a></div><div class="kart ders-kart deneme"><div class="mono">Deneme · 25 soru · süreli ' + dakika(25 * 90) + '</div><h3>' + esc(d.ad) + ' · Genel deneme</h3><p class="ders-aciklama">Tüm derslerden karışık, gerçek sınav formatında 25 soru.</p>' + durumSatiri(sonSinav(u.id, duzey, "", "deneme")) + '<a class="btn kucuk spl-kirmizi" href="#/spl/' + duzey + '/deneme">Deneme Sınavına Başla</a></div></div>' : "");
   }
   var dersListesi = function () { var l = []; V.splDuzeyler.forEach(function (d) { (d.dersler || []).forEach(function (x) { if (l.indexOf(x) < 0) l.push(x); }); }); return '<datalist id="spl-dersler">' + l.map(function (x) { return '<option value="' + esc(x) + '">'; }).join("") + "</datalist>"; };
   function karistir(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -667,7 +687,7 @@
     if (!S[sayfa]) sayfa = "yok";
     if (GIRIS_GEREK.indexOf(sayfa) > -1 && !ben()) { kabuk(); $("#sayfa").innerHTML = '<div style="max-width:520px;margin:30px auto;text-align:center" class="kart"><div style="font-size:34px">🔐</div><h2 class="bas" style="margin:10px 0">Önce giriş</h2><p class="s">Bu bölüm üyelere açık. Üyelik ücretsiz; demo içerikler hemen açılır.</p><div class="satir" style="justify-content:center;margin-top:18px"><a class="btn ana" href="#/kayit">Ücretsiz üye ol</a><a class="btn" href="#/giris">Giriş yap</a></div></div>'; return; }
     if (sayfa === "yonetim" && !yonetici(ben())) sayfa = "yok";
-    kabuk(); $("#sayfa").innerHTML = S[sayfa](prm); if (S[sayfa].bagla) S[sayfa].bagla(prm); window.scrollTo(0, 0);
+    kabuk(); $("#sayfa").innerHTML = S[sayfa](prm); if (S[sayfa].bagla) S[sayfa].bagla(prm); yaziUygula(sayfa === "spl"); window.scrollTo(0, 0);
   }
   // açılış: oturum (sihirli bağlantı dönüşü dahil) çözülür, veri yüklenir, sonra çizilir
   var oncekiKul;
